@@ -43,7 +43,7 @@ import { useI18n } from 'vue-i18n';
 
 import antLogo from "@/assets/images/ant.png"
 import aaaLogo from "@/assets/images/aaa.png"
-import polygramLogo from "@/assets/images/polygram.png"
+import polygramLogo from "@/assets/images/plg.png"
 
 const { tm } = useI18n();
 
