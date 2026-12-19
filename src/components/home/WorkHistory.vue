@@ -18,7 +18,10 @@
             <div class="company-info">
               <h3>{{ job.company }}</h3>
               <h4>{{ job.position }}</h4>
-              <p class="date">{{ job.date }}</p>
+              <p class="date">
+                {{ job.date }}
+                <span v-if="job.duration" class="duration"> · {{ job.duration }}</span>
+              </p>
             </div>
           </div>
 
@@ -45,9 +48,56 @@ import antLogo from "@/assets/images/ant.png"
 import aaaLogo from "@/assets/images/aaa.png"
 import polygramLogo from "@/assets/images/plg.png"
 
-const { tm } = useI18n();
+const { tm, locale } = useI18n();
 
 const logos = [aaaLogo, antLogo, polygramLogo];
+
+// Exact start / end dates (YYYY-MM-DD) for each job, same order as jobsList.
+// end: null = Present (counts up to today). Only used for counting, not shown in UI.
+const periods = [
+  { start: '2026-01-09', end: null },         // Authentic Advanced Academy
+  { start: '2026-04-20', end: '2026-08-24' }, // ANT Technology Training Center
+  { start: '2026-09-01', end: null },         // POLYGRAM
+];
+
+const parseDate = (str) => {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+// Count full months between start and end (end day included)
+const countMonths = ({ start, end }) => {
+  const s = parseDate(start);
+  const e = end ? parseDate(end) : new Date();
+  e.setHours(0, 0, 0, 0);
+  e.setDate(e.getDate() + 1); // include the last day
+
+  let months = (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
+  if (e.getDate() < s.getDate()) months--; // month not completed yet
+  return Math.max(months, 1);
+};
+
+const khmerDigits = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+const toLocaleNum = (n) =>
+  locale.value === 'km' ? String(n).replace(/\d/g, (d) => khmerDigits[d]) : String(n);
+
+const formatDuration = (total) => {
+  const years = Math.floor(total / 12);
+  const months = total % 12;
+  const y = toLocaleNum(years);
+  const m = toLocaleNum(months);
+
+  if (locale.value === 'km') {
+    return [years && `${y} ឆ្នាំ`, months && `${m} ខែ`].filter(Boolean).join(' ');
+  }
+  if (locale.value === 'zh') {
+    return [years && `${y}年`, months && `${m}个月`].filter(Boolean).join('');
+  }
+  return [
+    years && `${y} ${years > 1 ? 'years' : 'year'}`,
+    months && `${m} ${months > 1 ? 'months' : 'month'}`,
+  ].filter(Boolean).join(', ');
+};
 
 const translatedJobs = computed(() => {
   const list = tm('jobsList');
@@ -55,7 +105,8 @@ const translatedJobs = computed(() => {
 
   return list.map((job, index) => ({
     ...job,
-    logo: logos[index] || aaaLogo
+    logo: logos[index] || aaaLogo,
+    duration: periods[index] ? formatDuration(countMonths(periods[index])) : ''
   }));
 });
 </script>
